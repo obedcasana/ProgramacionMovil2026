@@ -23,6 +23,26 @@ interface GastoEliminado {
   indiceOriginal: number;
 }
 
+interface OpcionFiltro {
+  valor: FiltroCategoria;
+  etiqueta: string;
+}
+
+const OPCIONES_FILTRO: OpcionFiltro[] = [
+  { valor: 'todas', etiqueta: 'Todas' },
+  { valor: 'comida', etiqueta: 'Comida' },
+  { valor: 'transporte', etiqueta: 'Transporte' },
+  { valor: 'ocio', etiqueta: 'Ocio' },
+  { valor: 'estudio', etiqueta: 'Estudio' },
+];
+
+const COLORES_CATEGORIA: Record<CategoriaGasto, string> = {
+  comida: '#D97706',
+  transporte: '#2563EB',
+  ocio: '#9333EA',
+  estudio: '#059669',
+};
+
 const GASTOS_INICIALES: Gasto[] = [
   { id: 1, descripcion: 'Almuerzo en cafetería', categoria: 'comida', monto: 120.0, pagado: true },
   { id: 2, descripcion: 'Bus de la semana', categoria: 'transporte', monto: 150.0, pagado: true },
@@ -60,6 +80,14 @@ export default function App() {
 
   const aumentarPresupuesto = () => {
     setPresupuesto((prev) => Math.min(PRESUPUESTO_MAX, prev + PASO_PRESUPUESTO));
+  };
+
+  const alternarPagado = (idGasto: number) => {
+    setGastos((prev) =>
+      prev.map((item) =>
+        item.id === idGasto ? { ...item, pagado: !item.pagado } : item
+      )
+    );
   };
 
   const puedeDisminuir = presupuesto > PRESUPUESTO_MIN;
@@ -100,6 +128,81 @@ export default function App() {
           </Pressable>
         </View>
       </View>
+
+      <View style={styles.seccion}>
+        <Text style={styles.subtitulo}>Categorías</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filaFiltros}>
+          {OPCIONES_FILTRO.map((opcion) => {
+            const activa = categoriaActiva === opcion.valor;
+            return (
+              <Pressable
+                key={opcion.valor}
+                onPress={() => setCategoriaActiva(opcion.valor)}
+                style={[
+                  styles.chipFiltro,
+                  activa && styles.chipFiltroActivo,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.textoFiltro,
+                    activa && styles.textoFiltroActivo,
+                  ]}
+                >
+                  {opcion.etiqueta}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <View style={styles.seccion}>
+        <Text style={styles.subtitulo}>Gastos</Text>
+        <View style={styles.listaGastos}>
+          {gastos.map((gasto, indice) => {
+            const colorCategoria = COLORES_CATEGORIA[gasto.categoria];
+            return (
+              <View key={gasto.id} style={styles.tarjetaGasto}>
+                <View style={styles.encabezadoGasto}>
+                  <Text style={styles.posicionGasto}>#{indice + 1}</Text>
+                  <Text
+                    style={[
+                      styles.badgeCategoria,
+                      { backgroundColor: colorCategoria },
+                    ]}
+                  >
+                    {gasto.categoria}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.estadoGasto,
+                      gasto.pagado ? styles.estadoPagado : styles.estadoPendiente,
+                    ]}
+                  >
+                    {gasto.pagado ? 'Pagado' : 'Pendiente'}
+                  </Text>
+                </View>
+
+                <Text style={styles.descripcionGasto}>{gasto.descripcion}</Text>
+                <Text style={styles.montoGasto}>
+                  {MONEDA}
+                  {gasto.monto.toFixed(2)}
+                </Text>
+
+                <Pressable
+                  onPress={() => alternarPagado(gasto.id)}
+                  style={styles.botonAlternar}
+                >
+                  <Text style={styles.textoBotonAlternar}>
+                    {gasto.pagado ? 'Marcar como pendiente' : 'Marcar como pagado'}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -110,12 +213,12 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 56,
     backgroundColor: '#F4F6F9',
+    gap: 16,
   },
   titulo: {
     fontSize: 24,
     fontWeight: '700',
     color: '#1A202C',
-    marginBottom: 16,
   },
   tarjetaPresupuesto: {
     backgroundColor: '#FFFFFF',
@@ -151,5 +254,100 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '600',
     fontSize: 16,
+  },
+  seccion: {
+    gap: 10,
+  },
+  subtitulo: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1A202C',
+  },
+  filaFiltros: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  chipFiltro: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#CBD5E0',
+  },
+  chipFiltroActivo: {
+    backgroundColor: '#2B6CB0',
+    borderColor: '#2B6CB0',
+  },
+  textoFiltro: {
+    color: '#2D3748',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  textoFiltroActivo: {
+    color: '#FFFFFF',
+  },
+  listaGastos: {
+    gap: 12,
+  },
+  tarjetaGasto: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 14,
+    gap: 8,
+  },
+  encabezadoGasto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  posicionGasto: {
+    fontWeight: '700',
+    color: '#4A5568',
+    fontSize: 14,
+  },
+  badgeCategoria: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+    overflow: 'hidden',
+    textTransform: 'capitalize',
+  },
+  estadoGasto: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  estadoPagado: {
+    color: '#059669',
+  },
+  estadoPendiente: {
+    color: '#D97706',
+  },
+  descripcionGasto: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1A202C',
+  },
+  montoGasto: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#2D3748',
+  },
+  botonAlternar: {
+    backgroundColor: '#EDF2F7',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  textoBotonAlternar: {
+    color: '#1A202C',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
